@@ -25,11 +25,30 @@
     }
     .hero {
       width: 100%;
-      background: linear-gradient(160deg, var(--rosa) 0%, var(--rosa-escuro) 100%);
+      position: relative;
+      overflow: hidden;
       color: #fff;
       text-align: center;
       padding: 40px 20px 56px;
       border-radius: 0 0 32px 32px;
+    }
+    .hero-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+    }
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, rgba(231,84,128,0.82) 0%, rgba(201,58,104,0.88) 100%);
+      z-index: 1;
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
     }
     .hero .emoji { font-size: 3rem; }
     .hero h1 { font-size: 1.9rem; margin-top: 8px; letter-spacing: 0.5px; }
@@ -122,9 +141,15 @@
 </head>
 <body>
   <header class="hero">
-    <div class="emoji">🍬🐦</div>
-    <h1>Doces Beija-Flor</h1>
-    <p data-tagline>Doces artesanais feitos com carinho</p>
+    <video class="hero-video" autoplay muted loop playsinline preload="auto" aria-hidden="true">
+      <source src="/beija-flor.mp4" type="video/mp4" />
+    </video>
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <div class="emoji">🍬🐦</div>
+      <h1>Doces Beija-Flor</h1>
+      <p data-tagline>Doces artesanais feitos com carinho</p>
+    </div>
   </header>
 
   <section class="card">
