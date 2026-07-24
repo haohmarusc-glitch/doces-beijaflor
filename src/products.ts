@@ -16,6 +16,14 @@ export interface Product {
 // automaticamente com estes itens na primeira execução).
 export const DEFAULT_PRODUCTS: Product[] = [
   {
+    id: "fatia-bolo",
+    name: "Fatia de bolo",
+    description: "Fatia generosa de bolo caseiro, macio e fresquinho — sabor do dia consulte disponibilidade.",
+    emoji: "🍰",
+    priceCents: 2500,
+    available: true,
+  },
+  {
     id: "brigadeiro-un",
     name: "Brigadeiro gourmet (unidade)",
     description: "Feito com chocolate belga 70% cacau, envolto em granulado macio importado. Derrete na boca!",
