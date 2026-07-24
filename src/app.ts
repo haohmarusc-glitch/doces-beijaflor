@@ -22,6 +22,7 @@ export interface AppConfig {
   pixMerchantName: string;
   pixMerchantCity: string;
   storeTagline: string; // slogan exibido no hero das páginas
+  storeName: string; // nome da loja exibido no h1 das páginas
 }
 
 export function configFromEnv(): AppConfig {
@@ -39,6 +40,7 @@ export function configFromEnv(): AppConfig {
     pixMerchantName: process.env.PIX_MERCHANT_NAME ?? "Doces Beija-Flor",
     pixMerchantCity: process.env.PIX_MERCHANT_CITY ?? "SAO PAULO",
     storeTagline: process.env.STORE_TAGLINE ?? "Doces artesanais feitos com carinho",
+    storeName: process.env.STORE_NAME ?? "Doces Beija-Flor",
   };
 }
 
@@ -67,6 +69,7 @@ export function createApp(config: AppConfig): Express {
       couponDiscount: config.couponDiscount,
       pixEnabled: config.pixKey.trim().length > 0,
       storeTagline: config.storeTagline,
+      storeName: config.storeName,
     });
   });
 

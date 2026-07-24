@@ -21,6 +21,7 @@ function makeConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     pixMerchantName: "Doces Beija-Flor",
     pixMerchantCity: "SAO PAULO",
     storeTagline: "Doces artesanais feitos com carinho",
+    storeName: "Doces Beija-Flor",
     ...overrides,
   };
 }
@@ -110,6 +111,7 @@ describe("GET /api/config", () => {
       couponDiscount: "10%",
       pixEnabled: true,
       storeTagline: "Doces artesanais feitos com carinho",
+      storeName: "Doces Beija-Flor",
     });
     expect(resp.body.adminToken).toBeUndefined();
   });

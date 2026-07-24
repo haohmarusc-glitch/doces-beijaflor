@@ -148,7 +148,7 @@
     <div class="hero-overlay"></div>
     <div class="hero-content">
       <div class="emoji">🍬🐦</div>
-      <h1>Doces Beija-Flor</h1>
+      <h1 data-storename>Doces Beija-Flor</h1>
       <p data-tagline>Doces artesanais feitos com carinho</p>
     </div>
   </header>
@@ -199,6 +199,10 @@
       document.querySelectorAll("[data-coupon]").forEach((el) => { el.textContent = c.couponCode; });
       if (c.instagramUrl) document.getElementById("insta-link").href = c.instagramUrl;
       if (c.storeTagline) document.querySelectorAll("[data-tagline]").forEach((el) => { el.textContent = c.storeTagline; });
+      if (c.storeName) {
+        document.querySelectorAll("[data-storename]").forEach((el) => { el.textContent = c.storeName; });
+        document.title = document.title.replace("Doces Beija-Flor", c.storeName);
+      }
     }).catch(() => {});
 
     // A origem vem do QR Code impresso: ?src=ifood-qr diferencia o cartão da

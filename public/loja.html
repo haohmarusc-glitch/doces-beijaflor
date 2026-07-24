@@ -59,7 +59,7 @@
 </head>
 <body>
   <header class="hero">
-    <h1>🍬 Doces Beija-Flor</h1>
+    <h1>🍬 <span data-storename>Doces Beija-Flor</span></h1>
     <p data-tagline>Escolha seus doces e pague no Pix</p>
   </header>
 
@@ -272,6 +272,10 @@
     ]).then(([c, p]) => {
       cfg = c;
       if (c.storeTagline) document.querySelectorAll("[data-tagline]").forEach((el) => { el.textContent = c.storeTagline; });
+      if (c.storeName) {
+        document.querySelectorAll("[data-storename]").forEach((el) => { el.textContent = c.storeName; });
+        document.title = document.title.replace("Doces Beija-Flor", c.storeName);
+      }
       products = p;
       // remove do carrinho produtos que saíram do cardápio
       [...cart.keys()].forEach((id) => { if (!p.find((x) => x.id === id)) cart.delete(id); });
