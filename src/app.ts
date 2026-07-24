@@ -21,6 +21,7 @@ export interface AppConfig {
   pixKey: string; // chave Pix da loja; vazio = checkout finaliza só via WhatsApp
   pixMerchantName: string;
   pixMerchantCity: string;
+  storeTagline: string; // slogan exibido no hero das páginas
 }
 
 export function configFromEnv(): AppConfig {
@@ -37,6 +38,7 @@ export function configFromEnv(): AppConfig {
     pixKey: process.env.PIX_KEY ?? "",
     pixMerchantName: process.env.PIX_MERCHANT_NAME ?? "Doces Beija-Flor",
     pixMerchantCity: process.env.PIX_MERCHANT_CITY ?? "SAO PAULO",
+    storeTagline: process.env.STORE_TAGLINE ?? "Doces artesanais feitos com carinho",
   };
 }
 
@@ -64,6 +66,7 @@ export function createApp(config: AppConfig): Express {
       couponCode: config.couponCode,
       couponDiscount: config.couponDiscount,
       pixEnabled: config.pixKey.trim().length > 0,
+      storeTagline: config.storeTagline,
     });
   });
 

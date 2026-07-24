@@ -19,6 +19,7 @@ function makeConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     pixKey: "doces@beijaflor.com",
     pixMerchantName: "Doces Beija-Flor",
     pixMerchantCity: "SAO PAULO",
+    storeTagline: "Doces artesanais feitos com carinho",
     ...overrides,
   };
 }

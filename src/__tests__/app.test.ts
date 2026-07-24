@@ -20,6 +20,7 @@ function makeConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     pixKey: "doces@beijaflor.com",
     pixMerchantName: "Doces Beija-Flor",
     pixMerchantCity: "SAO PAULO",
+    storeTagline: "Doces artesanais feitos com carinho",
     ...overrides,
   };
 }
@@ -108,6 +109,7 @@ describe("GET /api/config", () => {
       couponCode: "BEIJAFLOR10",
       couponDiscount: "10%",
       pixEnabled: true,
+      storeTagline: "Doces artesanais feitos com carinho",
     });
     expect(resp.body.adminToken).toBeUndefined();
   });

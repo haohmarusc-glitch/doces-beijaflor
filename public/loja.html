@@ -58,7 +58,7 @@
 <body>
   <header class="hero">
     <h1>🍬 Doces Beija-Flor</h1>
-    <p>Escolha seus doces e pague no Pix</p>
+    <p data-tagline>Escolha seus doces e pague no Pix</p>
   </header>
 
   <main>
@@ -262,6 +262,7 @@
       fetch("/api/products").then((r) => r.json()),
     ]).then(([c, p]) => {
       cfg = c;
+      if (c.storeTagline) document.querySelectorAll("[data-tagline]").forEach((el) => { el.textContent = c.storeTagline; });
       products = p;
       // remove do carrinho produtos que saíram do cardápio
       [...cart.keys()].forEach((id) => { if (!p.find((x) => x.id === id)) cart.delete(id); });
