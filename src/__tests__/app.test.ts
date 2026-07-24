@@ -10,11 +10,16 @@ function makeConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "beijaflor-"));
   return {
     leadsFile: path.join(dir, "leads.json"),
+    productsFile: path.join(dir, "products.json"),
+    ordersFile: path.join(dir, "orders.json"),
     adminToken: "segredo",
     whatsappNumber: "5511987654321",
     instagramUrl: "https://www.instagram.com/docesbeijaflor/",
     couponCode: "BEIJAFLOR10",
     couponDiscount: "10%",
+    pixKey: "doces@beijaflor.com",
+    pixMerchantName: "Doces Beija-Flor",
+    pixMerchantCity: "SAO PAULO",
     ...overrides,
   };
 }
@@ -102,6 +107,7 @@ describe("GET /api/config", () => {
       instagramUrl: "https://www.instagram.com/docesbeijaflor/",
       couponCode: "BEIJAFLOR10",
       couponDiscount: "10%",
+      pixEnabled: true,
     });
     expect(resp.body.adminToken).toBeUndefined();
   });

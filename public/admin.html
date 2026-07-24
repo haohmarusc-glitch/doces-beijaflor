@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Doces Beija-Flor — Clientes cadastrados</title>
+  <title>Doces Beija-Flor — Painel</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: system-ui, sans-serif; background: #fff8f0; color: #5b3a29; padding: 20px; }
@@ -12,66 +12,154 @@
     input { flex: 1; padding: 11px 12px; font-size: 1rem; border: 2px solid #f0ddcf; border-radius: 10px; }
     button { padding: 11px 18px; font-weight: 700; color: #fff; background: #e75480; border: none; border-radius: 10px; cursor: pointer; }
     .error { color: #c0392b; margin-top: 10px; min-height: 1.2em; }
-    .stats { margin: 18px 0 10px; font-size: 0.95rem; }
+    .tabs { display: flex; gap: 8px; margin: 18px 0 12px; }
+    .tabs button { background: #fdeef4; color: #c93a68; }
+    .tabs button.active { background: #e75480; color: #fff; }
+    .stats { margin: 8px 0 10px; font-size: 0.95rem; }
     table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 3px 12px rgba(91,58,41,0.08); }
-    th, td { padding: 10px 12px; text-align: left; font-size: 0.9rem; border-bottom: 1px solid #f5e8dc; }
+    th, td { padding: 10px 12px; text-align: left; font-size: 0.9rem; border-bottom: 1px solid #f5e8dc; vertical-align: top; }
     th { background: #fdeef4; color: #c93a68; }
     td a { color: #128c7e; font-weight: 600; text-decoration: none; }
     .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #fdeef4; color: #c93a68; font-size: 0.78rem; font-weight: 700; }
+    .st-aguardando_pagamento { background: #fff3cd; color: #8a6d00; }
+    .st-pago { background: #d4edda; color: #1e7a34; }
+    .st-entregue { background: #d1ecf1; color: #0c5464; }
+    .st-cancelado { background: #f8d7da; color: #842029; }
+    .items { font-size: 0.82rem; color: #8a6b57; }
+    td button { padding: 5px 10px; font-size: 0.78rem; margin: 2px 2px 0 0; }
+    td button.ghost { background: #fdeef4; color: #c93a68; }
+    #panel { display: none; }
   </style>
 </head>
 <body>
-  <h1>🍬 Clientes cadastrados</h1>
+  <h1>🍬 Painel Doces Beija-Flor</h1>
   <div class="login" id="login">
     <input id="token" type="password" placeholder="Token de acesso" />
     <button id="enter">Entrar</button>
   </div>
   <p class="error" id="error"></p>
-  <div id="content" style="display:none">
-    <p class="stats" id="stats"></p>
-    <table>
-      <thead><tr><th>Nome</th><th>WhatsApp</th><th>Origem</th><th>Cadastro</th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-  <script>
-    const tokenInput = document.getElementById("token");
-    const errEl = document.getElementById("error");
 
-    async function load(token) {
-      errEl.textContent = "";
-      const resp = await fetch("/api/leads", { headers: { "X-Admin-Token": token } });
+  <div id="panel">
+    <div class="tabs">
+      <button id="tab-orders" class="active">Pedidos</button>
+      <button id="tab-leads">Clientes</button>
+    </div>
+
+    <div id="view-orders">
+      <p class="stats" id="orders-stats"></p>
+      <table>
+        <thead><tr><th>#</th><th>Cliente</th><th>Itens</th><th>Total</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody id="orders-rows"></tbody>
+      </table>
+    </div>
+
+    <div id="view-leads" style="display:none">
+      <p class="stats" id="leads-stats"></p>
+      <table>
+        <thead><tr><th>Nome</th><th>WhatsApp</th><th>Origem</th><th>Cadastro</th></tr></thead>
+        <tbody id="leads-rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const errEl = document.getElementById("error");
+    let token = sessionStorage.getItem("adminToken") || "";
+    const fmt = (cents) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const esc = (s) => String(s).replace(/</g, "&lt;");
+    const prettyPhone = (w) => {
+      const p = w.replace(/^55/, "");
+      return `(${p.slice(0, 2)}) ${p.slice(2, -4)}-${p.slice(-4)}`;
+    };
+    const when = (iso) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+    const STATUS_LABEL = {
+      aguardando_pagamento: "Aguardando Pix",
+      pago: "Pago",
+      entregue: "Entregue",
+      cancelado: "Cancelado",
+    };
+
+    async function api(path, opts = {}) {
+      const resp = await fetch(path, { ...opts, headers: { "X-Admin-Token": token, "Content-Type": "application/json", ...(opts.headers || {}) } });
       if (!resp.ok) {
         const data = await resp.json().catch(() => ({}));
-        errEl.textContent = data.error || "Erro ao carregar.";
-        sessionStorage.removeItem("adminToken");
-        return;
+        throw new Error(data.error || `Erro ${resp.status}`);
       }
-      const leads = await resp.json();
-      sessionStorage.setItem("adminToken", token);
-      document.getElementById("login").style.display = "none";
-      document.getElementById("content").style.display = "block";
-      const fromIfood = leads.filter((l) => l.source.includes("ifood")).length;
-      document.getElementById("stats").textContent =
-        `${leads.length} cliente(s) — ${fromIfood} vindo(s) do iFood`;
-      document.getElementById("rows").innerHTML = leads
-        .slice()
-        .reverse()
-        .map((l) => {
-          const phone = l.whatsapp.replace(/^55/, "");
-          const pretty = `(${phone.slice(0, 2)}) ${phone.slice(2, -4)}-${phone.slice(-4)}`;
-          const when = new Date(l.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-          return `<tr><td>${l.name.replace(/</g, "&lt;")}</td>` +
-            `<td><a href="https://wa.me/${l.whatsapp}" target="_blank" rel="noopener">${pretty}</a></td>` +
-            `<td><span class="tag">${l.source.replace(/</g, "&lt;")}</span></td><td>${when}</td></tr>`;
-        })
-        .join("");
+      return resp.json();
     }
 
-    document.getElementById("enter").addEventListener("click", () => load(tokenInput.value));
-    tokenInput.addEventListener("keydown", (e) => { if (e.key === "Enter") load(tokenInput.value); });
-    const saved = sessionStorage.getItem("adminToken");
-    if (saved) load(saved);
+    async function loadAll() {
+      errEl.textContent = "";
+      try {
+        const [orders, leads] = await Promise.all([api("/api/orders"), api("/api/leads")]);
+        sessionStorage.setItem("adminToken", token);
+        document.getElementById("login").style.display = "none";
+        document.getElementById("panel").style.display = "block";
+        renderOrders(orders);
+        renderLeads(leads);
+      } catch (e) {
+        errEl.textContent = e.message;
+        sessionStorage.removeItem("adminToken");
+      }
+    }
+
+    function renderOrders(orders) {
+      const pend = orders.filter((o) => o.status === "aguardando_pagamento").length;
+      const revenue = orders.filter((o) => o.status === "pago" || o.status === "entregue").reduce((s, o) => s + o.totalCents, 0);
+      document.getElementById("orders-stats").textContent =
+        `${orders.length} pedido(s) — ${pend} aguardando Pix — ${fmt(revenue)} recebidos`;
+      document.getElementById("orders-rows").innerHTML = orders.slice().reverse().map((o) => {
+        const items = o.items.map((i) => `${i.qty}× ${esc(i.name)}`).join(", ");
+        const deliv = o.delivery.method === "entrega" ? `🛵 ${esc(o.delivery.address)}` : "🏠 retirada";
+        const actions = [];
+        if (o.status === "aguardando_pagamento") actions.push(`<button data-st="pago" data-id="${o.id}">Marcar pago</button>`);
+        if (o.status === "pago") actions.push(`<button data-st="entregue" data-id="${o.id}">Entregue</button>`);
+        if (o.status !== "cancelado" && o.status !== "entregue") actions.push(`<button class="ghost" data-st="cancelado" data-id="${o.id}">Cancelar</button>`);
+        return `<tr>
+          <td>${o.id}<br><small>${when(o.createdAt)}</small></td>
+          <td>${esc(o.customer.name)}<br><a href="https://wa.me/${o.customer.whatsapp}" target="_blank" rel="noopener">${prettyPhone(o.customer.whatsapp)}</a></td>
+          <td class="items">${items}<br>${deliv}${o.note ? `<br>📝 ${esc(o.note)}` : ""}${o.coupon ? `<br>🎟️ ${esc(o.coupon)}` : ""}</td>
+          <td><b>${fmt(o.totalCents)}</b></td>
+          <td><span class="tag st-${o.status}">${STATUS_LABEL[o.status] || o.status}</span></td>
+          <td>${actions.join("")}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderLeads(leads) {
+      const fromIfood = leads.filter((l) => l.source.includes("ifood")).length;
+      document.getElementById("leads-stats").textContent =
+        `${leads.length} cliente(s) — ${fromIfood} vindo(s) do iFood`;
+      document.getElementById("leads-rows").innerHTML = leads.slice().reverse().map((l) =>
+        `<tr><td>${esc(l.name)}</td>` +
+        `<td><a href="https://wa.me/${l.whatsapp}" target="_blank" rel="noopener">${prettyPhone(l.whatsapp)}</a></td>` +
+        `<td><span class="tag">${esc(l.source)}</span></td><td>${when(l.createdAt)}</td></tr>`
+      ).join("");
+    }
+
+    document.getElementById("orders-rows").addEventListener("click", async (e) => {
+      const id = e.target.dataset?.id, st = e.target.dataset?.st;
+      if (!id || !st) return;
+      if (st === "cancelado" && !confirm(`Cancelar o pedido #${id}?`)) return;
+      try {
+        await api(`/api/orders/${id}/status`, { method: "POST", body: JSON.stringify({ status: st }) });
+        loadAll();
+      } catch (err) { errEl.textContent = err.message; }
+    });
+
+    document.getElementById("tab-orders").addEventListener("click", () => switchTab("orders"));
+    document.getElementById("tab-leads").addEventListener("click", () => switchTab("leads"));
+    function switchTab(tab) {
+      document.getElementById("view-orders").style.display = tab === "orders" ? "block" : "none";
+      document.getElementById("view-leads").style.display = tab === "leads" ? "block" : "none";
+      document.getElementById("tab-orders").classList.toggle("active", tab === "orders");
+      document.getElementById("tab-leads").classList.toggle("active", tab === "leads");
+    }
+
+    document.getElementById("enter").addEventListener("click", () => { token = document.getElementById("token").value; loadAll(); });
+    document.getElementById("token").addEventListener("keydown", (e) => { if (e.key === "Enter") { token = e.target.value; loadAll(); } });
+    if (token) loadAll();
   </script>
 </body>
 </html>
