@@ -14,12 +14,7 @@ export interface Product {
 // start pra colocar os produtos e preços reais da loja (o arquivo é criado
 // automaticamente com estes itens na primeira execução).
 export const DEFAULT_PRODUCTS: Product[] = [
-  { id: "brigadeiro-un", name: "Brigadeiro gourmet (unidade)", description: "Chocolate belga com granulado macio", emoji: "🍫", priceCents: 450, available: true },
-  { id: "caixa-6", name: "Caixa 6 brigadeiros", description: "Sabores sortidos da semana", emoji: "🎁", priceCents: 2500, available: true },
-  { id: "caixa-12", name: "Caixa 12 brigadeiros", description: "Sabores sortidos da semana", emoji: "💝", priceCents: 4500, available: true },
-  { id: "bolo-pote", name: "Bolo de pote", description: "Massa fofinha com recheio cremoso", emoji: "🍰", priceCents: 1500, available: true },
-  { id: "brownie", name: "Brownie recheado", description: "Com doce de leite ou Nutella", emoji: "🍩", priceCents: 1200, available: true },
-  { id: "morango-amor", name: "Morango do amor", description: "Morango coberto com brigadeiro e chocolate", emoji: "🍓", priceCents: 900, available: true },
+  { id: "fatia-bolo", name: "Fatia de bolo", description: "", emoji: "🍰", priceCents: 2500, available: true },
 ];
 
 export class ProductStore {

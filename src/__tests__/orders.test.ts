@@ -25,7 +25,7 @@ function makeConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 
 const validOrder = {
   customer: { name: "Maria", whatsapp: "(11) 98765-4321" },
-  items: [{ productId: "caixa-6", qty: 2 }],
+  items: [{ productId: "fatia-bolo", qty: 2 }],
   delivery: { method: "retirada" },
 };
 
@@ -73,7 +73,7 @@ describe("POST /api/orders", () => {
     const resp = await request(app).post("/api/orders").send({
       ...validOrder,
       coupon: "HACKER99",
-      items: [{ productId: "caixa-6", qty: 2, unitPriceCents: 1 }],
+      items: [{ productId: "fatia-bolo", qty: 2, unitPriceCents: 1 }],
     });
     expect(resp.body.discountCents).toBe(0);
     expect(resp.body.totalCents).toBe(5000);
@@ -82,7 +82,7 @@ describe("POST /api/orders", () => {
   it("rejeita produto inexistente, quantidade inválida e carrinho vazio", async () => {
     const app = createApp(config);
     expect((await request(app).post("/api/orders").send({ ...validOrder, items: [{ productId: "nao-existe", qty: 1 }] })).status).toBe(400);
-    expect((await request(app).post("/api/orders").send({ ...validOrder, items: [{ productId: "caixa-6", qty: 0 }] })).status).toBe(400);
+    expect((await request(app).post("/api/orders").send({ ...validOrder, items: [{ productId: "fatia-bolo", qty: 0 }] })).status).toBe(400);
     expect((await request(app).post("/api/orders").send({ ...validOrder, items: [] })).status).toBe(400);
   });
 
