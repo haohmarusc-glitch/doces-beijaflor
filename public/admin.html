@@ -9,10 +9,10 @@
     body { font-family: system-ui, sans-serif; background: #fff8f0; color: #5b3a29; padding: 20px; }
     h1 { font-size: 1.4rem; color: #c93a68; margin-bottom: 16px; }
     .login { display: flex; gap: 8px; max-width: 420px; }
-    input { flex: 1; padding: 11px 12px; font-size: 1rem; border: 2px solid #f0ddcf; border-radius: 10px; }
+    input[type="password"], input[type="text"] { flex: 1; padding: 11px 12px; font-size: 1rem; border: 2px solid #f0ddcf; border-radius: 10px; }
     button { padding: 11px 18px; font-weight: 700; color: #fff; background: #e75480; border: none; border-radius: 10px; cursor: pointer; }
     .error { color: #c0392b; margin-top: 10px; min-height: 1.2em; }
-    .tabs { display: flex; gap: 8px; margin: 18px 0 12px; }
+    .tabs { display: flex; gap: 8px; margin: 18px 0 12px; flex-wrap: wrap; }
     .tabs button { background: #fdeef4; color: #c93a68; }
     .tabs button.active { background: #e75480; color: #fff; }
     .stats { margin: 8px 0 10px; font-size: 0.95rem; }
@@ -29,6 +29,23 @@
     td button { padding: 5px 10px; font-size: 0.78rem; margin: 2px 2px 0 0; }
     td button.ghost { background: #fdeef4; color: #c93a68; }
     #panel { display: none; }
+
+    /* Produtos */
+    .prod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 4px; }
+    .prod-card { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 3px 12px rgba(91,58,41,0.08); }
+    .prod-card .prod-thumb { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; background: #fdeef4; }
+    .prod-card .prod-thumb-placeholder { width: 100%; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; font-size: 3rem; background: #fdeef4; }
+    .prod-card .prod-info { padding: 10px 12px 12px; }
+    .prod-card .prod-name { font-size: 0.95rem; font-weight: 700; }
+    .prod-card .prod-price { font-size: 0.85rem; color: #c93a68; font-weight: 700; margin-top: 2px; }
+    .upload-row { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .upload-label { display: inline-block; padding: 7px 14px; font-size: 0.82rem; font-weight: 700; color: #fff; background: #e75480; border-radius: 9px; cursor: pointer; text-align: center; }
+    .upload-label:hover { background: #c93a68; }
+    .upload-label input[type="file"] { display: none; }
+    .upload-status { font-size: 0.8rem; color: #8a6b57; min-height: 1.2em; }
+    .upload-status.ok { color: #1e7a34; }
+    .upload-status.err { color: #c0392b; }
+    .uploading { opacity: 0.6; pointer-events: none; }
   </style>
 </head>
 <body>
@@ -43,6 +60,7 @@
     <div class="tabs">
       <button id="tab-orders" class="active">Pedidos</button>
       <button id="tab-leads">Clientes</button>
+      <button id="tab-products">Produtos</button>
     </div>
 
     <div id="view-orders">
@@ -59,6 +77,11 @@
         <thead><tr><th>Nome</th><th>WhatsApp</th><th>Origem</th><th>Cadastro</th></tr></thead>
         <tbody id="leads-rows"></tbody>
       </table>
+    </div>
+
+    <div id="view-products" style="display:none">
+      <p class="stats">Clique em "Trocar foto" para enviar uma imagem do celular ou computador.</p>
+      <div class="prod-grid" id="prod-grid"></div>
     </div>
   </div>
 
@@ -98,9 +121,90 @@
         document.getElementById("panel").style.display = "block";
         renderOrders(orders);
         renderLeads(leads);
+        loadProducts();
       } catch (e) {
         errEl.textContent = e.message;
         sessionStorage.removeItem("adminToken");
+      }
+    }
+
+    async function loadProducts() {
+      try {
+        const prods = await api("/api/admin/products");
+        renderProducts(prods);
+      } catch (e) {
+        document.getElementById("prod-grid").innerHTML = `<p class="error">${esc(e.message)}</p>`;
+      }
+    }
+
+    function renderProducts(prods) {
+      const grid = document.getElementById("prod-grid");
+      grid.innerHTML = prods.map((p) => {
+        const thumb = p.imageUrl
+          ? `<img class="prod-thumb" src="${esc(p.imageUrl)}" alt="${esc(p.name)}" />`
+          : `<div class="prod-thumb-placeholder">${esc(p.emoji)}</div>`;
+        return `<div class="prod-card" id="card-${esc(p.id)}">
+          ${thumb}
+          <div class="prod-info">
+            <div class="prod-name">${esc(p.name)}</div>
+            <div class="prod-price">${fmt(p.priceCents)}</div>
+            <div class="upload-row">
+              <label class="upload-label">
+                📷 Trocar foto
+                <input type="file" accept="image/*" data-product-id="${esc(p.id)}" />
+              </label>
+              <span class="upload-status" id="status-${esc(p.id)}"></span>
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+
+      grid.querySelectorAll("input[type='file']").forEach((input) => {
+        input.addEventListener("change", handleImageUpload);
+      });
+    }
+
+    async function handleImageUpload(e) {
+      const input = e.target;
+      const productId = input.dataset.productId;
+      const file = input.files[0];
+      if (!file) return;
+
+      const card = document.getElementById(`card-${productId}`);
+      const statusEl = document.getElementById(`status-${productId}`);
+
+      statusEl.textContent = "Enviando…";
+      statusEl.className = "upload-status";
+      card.classList.add("uploading");
+
+      try {
+        const formData = new FormData();
+        formData.append("image", file);
+
+        const resp = await fetch(`/api/admin/products/${encodeURIComponent(productId)}/image`, {
+          method: "POST",
+          headers: { "X-Admin-Token": token },
+          body: formData,
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || `Erro ${resp.status}`);
+
+        // Atualiza a miniatura do card sem recarregar a página
+        const oldThumb = card.querySelector(".prod-thumb, .prod-thumb-placeholder");
+        const img = document.createElement("img");
+        img.className = "prod-thumb";
+        img.alt = card.querySelector(".prod-name").textContent;
+        img.src = data.imageUrl + "?t=" + Date.now();
+        oldThumb.replaceWith(img);
+
+        statusEl.textContent = "Foto atualizada! ✓";
+        statusEl.className = "upload-status ok";
+      } catch (err) {
+        statusEl.textContent = err.message;
+        statusEl.className = "upload-status err";
+      } finally {
+        card.classList.remove("uploading");
+        input.value = "";
       }
     }
 
@@ -150,11 +254,15 @@
 
     document.getElementById("tab-orders").addEventListener("click", () => switchTab("orders"));
     document.getElementById("tab-leads").addEventListener("click", () => switchTab("leads"));
+    document.getElementById("tab-products").addEventListener("click", () => switchTab("products"));
+
     function switchTab(tab) {
       document.getElementById("view-orders").style.display = tab === "orders" ? "block" : "none";
       document.getElementById("view-leads").style.display = tab === "leads" ? "block" : "none";
+      document.getElementById("view-products").style.display = tab === "products" ? "block" : "none";
       document.getElementById("tab-orders").classList.toggle("active", tab === "orders");
       document.getElementById("tab-leads").classList.toggle("active", tab === "leads");
+      document.getElementById("tab-products").classList.toggle("active", tab === "products");
     }
 
     document.getElementById("enter").addEventListener("click", () => { token = document.getElementById("token").value; loadAll(); });

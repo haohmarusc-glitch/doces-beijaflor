@@ -1,6 +1,8 @@
 import express, { type Express } from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import fs from "node:fs";
+import multer from "multer";
 import QRCode from "qrcode";
 import { LeadStore, normalizeWhatsapp } from "./leads.js";
 import { ProductStore } from "./products.js";
@@ -55,6 +57,24 @@ export function createApp(config: AppConfig): Express {
   const store = new LeadStore(config.leadsFile);
   const products = new ProductStore(config.productsFile);
   const orders = new OrderStore(config.ordersFile);
+
+  const uploadsDir = path.join(__dirname, "..", "public", "uploads");
+  if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+
+  const upload = multer({
+    storage: multer.diskStorage({
+      destination: (_req, _file, cb) => cb(null, uploadsDir),
+      filename: (_req, file, cb) => {
+        const ext = path.extname(file.originalname).toLowerCase() || ".jpg";
+        cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
+      },
+    }),
+    limits: { fileSize: 8 * 1024 * 1024 }, // 8 MB
+    fileFilter: (_req, file, cb) => {
+      if (file.mimetype.startsWith("image/")) cb(null, true);
+      else cb(new Error("Apenas imagens são aceitas."));
+    },
+  });
 
   app.use(express.json());
   app.use(express.static(path.join(__dirname, "..", "public")));
@@ -128,6 +148,37 @@ export function createApp(config: AppConfig): Express {
 
   app.get("/api/products", (_req, res) => {
     res.json(products.list().filter((p) => p.available));
+  });
+
+  // Lista todos os produtos (inclusive indisponíveis) para o painel admin
+  app.get("/api/admin/products", (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    res.json(products.list());
+  });
+
+  // Upload de foto de produto
+  app.post("/api/admin/products/:id/image", (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    upload.single("image")(req, res, (err) => {
+      if (err) {
+        res.status(400).json({ error: err.message ?? "Erro no upload." });
+        return;
+      }
+      if (!req.file) {
+        res.status(400).json({ error: "Nenhuma imagem enviada." });
+        return;
+      }
+      const productId = req.params.id;
+      const imageUrl = `/uploads/${req.file.filename}`;
+      const updated = products.updateImageUrl(productId, imageUrl);
+      if (!updated) {
+        // remove o arquivo orphan
+        fs.unlink(req.file.path, () => {});
+        res.status(404).json({ error: "Produto não encontrado." });
+        return;
+      }
+      res.json({ imageUrl });
+    });
   });
 
   app.post("/api/orders", (req, res) => {

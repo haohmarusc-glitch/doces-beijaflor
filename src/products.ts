@@ -97,4 +97,13 @@ export class ProductStore {
   byId(id: string): Product | undefined {
     return this.list().find((p) => p.id === id);
   }
+
+  updateImageUrl(id: string, imageUrl: string): Product | undefined {
+    const all = this.list();
+    const product = all.find((p) => p.id === id);
+    if (!product) return undefined;
+    product.imageUrl = imageUrl;
+    fs.writeFileSync(this.file, JSON.stringify(all, null, 2));
+    return product;
+  }
 }
