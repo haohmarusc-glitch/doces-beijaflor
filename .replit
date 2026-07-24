@@ -5,3 +5,10 @@ channel = "stable-25_05"
 
 [agent]
 expertMode = true
+
+[userenv]
+
+[userenv.shared]
+PIX_MERCHANT_CITY = "Itajai"
+PORT = "5000"
+WHATSAPP_NUMBER = "5547984056082"
